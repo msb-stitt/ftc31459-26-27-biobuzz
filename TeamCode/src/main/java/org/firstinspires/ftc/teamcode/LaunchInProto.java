@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.base.Tracker;
@@ -15,7 +16,8 @@ import java.util.function.Function;
 /**
  * The launcher motor and the intake motor, and nothing else: no drive motors,
  * IMU, Pinpoint or servos are looked for, and Pedro Pathing is not used. The
- * robot is not driven.
+ * robot is not driven. The launcher reads the battery from the Control Hub's
+ * own voltage sensor, which is not looked up by name.
  *
  * <ul>
  *   <li>Holding the right bumper spins the launcher at the target; letting go
@@ -140,10 +142,14 @@ public class LaunchInProto extends OpMode {
         Tracker.close();
     }
 
-    /** The launcher motor, by the name in {@link Constants}, with no windmill. */
+    /**
+     * The launcher motor, by the name in {@link Constants}, with no windmill,
+     * and the battery: the first voltage sensor, the Control Hub's own.
+     */
     static Launcher launcherMotorAlone(HardwareMap map) {
         DcMotorEx launcherMotor = map.get(DcMotorEx.class, Constants.launcherName);
-        Launcher launcher = new Launcher(launcherMotor);
+        VoltageSensor battery = map.voltageSensor.iterator().next();
+        Launcher launcher = new Launcher(launcherMotor, battery);
         return launcher;
     }
 

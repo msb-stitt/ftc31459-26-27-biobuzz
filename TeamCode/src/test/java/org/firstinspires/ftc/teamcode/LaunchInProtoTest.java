@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.base.OpModeHarness;
 import org.firstinspires.ftc.teamcode.base.odometry.PinpointSource;
@@ -30,6 +31,7 @@ public class LaunchInProtoTest {
         double speedFraction;
         double targetVelocity;
         double velocity;
+        double volts;
         DcMotor.ZeroPowerBehavior zeroPowerBehavior;
         PIDFCoefficients gains;
 
@@ -40,6 +42,7 @@ public class LaunchInProtoTest {
                             case "setPower": speedFraction = (Double) args[0]; return null;
                             case "setVelocity": targetVelocity = (Double) args[0]; return null;
                             case "getVelocity": return velocity;
+                            case "getVoltage": return volts;
                             case "setZeroPowerBehavior":
                                 zeroPowerBehavior = (DcMotor.ZeroPowerBehavior) args[0];
                                 return null;
@@ -59,6 +62,7 @@ public class LaunchInProtoTest {
 
     private final FakeMotor launcherMotor = new FakeMotor();
     private final FakeMotor intakeMotor = new FakeMotor();
+    private final FakeMotor battery = new FakeMotor();
     private int launcherLookups;
     private int intakeLookups;
     private LaunchInProto proto;
@@ -68,12 +72,13 @@ public class LaunchInProtoTest {
     public void setUp() {
         LaunchInProto.launchers = map -> {
             launcherLookups++;
-            return new Launcher(launcherMotor.as(DcMotorEx.class));
+            return new Launcher(launcherMotor.as(DcMotorEx.class), battery.as(VoltageSensor.class));
         };
         LaunchInProto.intakeMotors = map -> {
             intakeLookups++;
             return intakeMotor.as(DcMotor.class);
         };
+        battery.volts = 12;
         proto = new LaunchInProto();
         h = new OpModeHarness(proto);
     }
@@ -115,6 +120,20 @@ public class LaunchInProtoTest {
                 launcherMotor.gains.p, 0);
         assertEquals("the intake brakes, as Intake's does",
                 DcMotor.ZeroPowerBehavior.BRAKE, intakeMotor.zeroPowerBehavior);
+        h.stop();
+    }
+
+    @Test
+    public void theLaunchersFIsScaledByTheBatterysReadingAtSpinUp() {
+        h.init();
+        h.start();
+        battery.volts = 13;
+        h.gamepad1.right_bumper = true;
+        h.loop();
+        assertEquals("F for 1000 ticks/s at 13 V",
+                Launcher.motFCtrlUnitsPerTickPerSecondAt(1000, 13), launcherMotor.gains.f, 1e-9);
+        assertEquals("less than at 12 V", 12.0 / 13.0,
+                launcherMotor.gains.f / Launcher.motFCtrlUnitsPerTickPerSecondAt(1000, 12), 1e-9);
         h.stop();
     }
 
