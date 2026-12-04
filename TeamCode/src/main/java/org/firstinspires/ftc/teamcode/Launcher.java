@@ -74,6 +74,16 @@ public class Launcher {
         stopTheWindmill();
     }
 
+    /**
+     * The launcher motor alone, for a robot with no windmill. Only
+     * {@link #spinAt} may be used: there is no windmill to feed or stop.
+     */
+    Launcher(DcMotorEx motor) {
+        this.motor = motor;
+        this.windmill = null;
+        useMotCtrlVelocityControl();
+    }
+
     /** The two devices, by the names in {@link Constants}. */
     // 'public' so example/'s OpModes, in another package, can use it. 'public' allows access from any code.
     public static Launcher from(HardwareMap map) {
