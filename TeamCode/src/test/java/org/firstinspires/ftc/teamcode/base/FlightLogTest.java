@@ -70,6 +70,22 @@ public class FlightLogTest {
     }
 
     @Test
+    public void anOpModeWithNoFollowerCountsItsLoopsAndLogsNoPose() {
+        // The harness only for its temporary log folder: no OpMode runs.
+        OpModeHarness h = new OpModeHarness(new SampleTeleOp());
+        Tracker.begin(null);
+        Tracker.startLogging();
+        Tracker.publish("number", 1.5);
+        Tracker.endLoop();
+        Tracker.endLoop();
+        assertEquals(2.0, (Double) Tracker.values().get("loop/count"), 0);
+        assertFalse("no follower, so no pose",
+                Tracker.values().keySet().stream().anyMatch(k -> k.contains("Pose")));
+        Tracker.close();
+        assertTrue("the file has content", h.logs()[0].length() > 0);
+    }
+
+    @Test
     public void whatALessonLogsGoesToPanelsAndTheFileBoth() {
         OpModeHarness h = new OpModeHarness(new SampleTeleOp());
         h.init();

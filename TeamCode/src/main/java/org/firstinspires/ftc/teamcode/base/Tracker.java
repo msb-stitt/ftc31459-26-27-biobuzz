@@ -229,6 +229,15 @@ public final class Tracker {
     }
 
     /**
+     * {@link #endLoop(Follower)} for an OpMode with no follower: no pose is
+     * recorded, and Panels draws no robot.
+     */
+    public static void endLoop() {
+        Follower noFollower = null;
+        endLoop(noFollower);
+    }
+
+    /**
      * Adds init()'s lines below this pass's own, then closes the file's record
      * for one pass between INIT and PLAY, without counting it as a loop.
      * Called from {@code CorbelsOpMode.init_loop()}.
