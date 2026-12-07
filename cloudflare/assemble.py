@@ -1,7 +1,9 @@
 """Status: controlling, for what coding.stitt.cc serves.
 
-Puts one version's books into SITE, a checkout of the branch site, writes what lies around
-them, and uploads to R2 each media file the version links that R2 does not hold.
+Puts one version's books into SITE, a checkout of coding-stitt-cc's branch site, writes what
+lies around them in the book's own folder, and uploads to R2 each media file the version links
+that R2 does not hold. coding-stitt-cc's combine.py gathers each book's _redirects, _routes.json
+and _headers into the site's root, and adds the welcome page and the 404 page.
 
     python cloudflare/assemble.py --site SITE --built BUILT --version V --commit SHA [--offline]
 
@@ -10,14 +12,13 @@ media/. V is a tag, vX.Y.Z or vX.Y.Z-rc.N, or dev; SHA is the commit it was buil
 it writes:
 - ftc-lessons-java/ver/V/, BUILT's three books without media/, in place of what was there;
 - ftc-lessons-java/versions.html, each version in ver/, newest first and dev last;
-- _redirects: /ftc-lessons-java/, and guide/, mentor/ and review/ with each page under them,
+- ftc-lessons-java/_redirects: /ftc-lessons-java/, and guide/, mentor/ and review/ with each
+  page under them,
   302 to the newest release, or the newest pre-release while there is none, or dev while there
   is neither; and ftc-lessons-java/ver/<v>/media/<name> 301 to ftc-lessons-java/media/<name>;
-- _routes.json, sending ftc-lessons-java/media/ to the Function, but for the index;
-- _headers, serving the index as JSON, so a browser shows it;
-- index.html, the welcome page, from index.html here;
-- 404.html, the page Cloudflare Pages serves for any path that is not a file, and the picture
-  it shows, not-found.png, from here;
+- ftc-lessons-java/_routes.json, sending ftc-lessons-java/media/ to the Function, but for the
+  index;
+- ftc-lessons-java/_headers, serving the index as JSON, so a browser shows it;
 - ftc-lessons-java/media/media-index.jsonc, by media_index.py.
 
 With --offline it uploads nothing and reads no R2 listing: R2 is taken to hold what the index
@@ -40,7 +41,6 @@ LESSONS = media_index.LESSONS
 BOOKS = ("guide", "mentor", "review")
 REPO = "https://github.com/msb-stitt/ftc31459-26-27-biobuzz"
 TITLE = "Corbels FTC Programming Lessons in Java"
-NOT_FOUND = ("404.html", "not-found.png")
 TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-(.+))?")
 
 
@@ -149,12 +149,9 @@ def main() -> int:
     landing = newest(versions)
     (site / LESSONS / "versions.html").write_text(versions_page(versions, built_from, landing),
                                                   encoding="utf-8")
-    (site / "_redirects").write_text(redirects(landing), encoding="utf-8")
-    (site / "_routes.json").write_text(routes(), encoding="utf-8")
-    (site / "_headers").write_text(headers(), encoding="utf-8")
-    shutil.copy(HERE / "index.html", site / "index.html")
-    for name in NOT_FOUND:
-        shutil.copy(HERE / name, site / name)
+    (site / LESSONS / "_redirects").write_text(redirects(landing), encoding="utf-8")
+    (site / LESSONS / "_routes.json").write_text(routes(), encoding="utf-8")
+    (site / LESSONS / "_headers").write_text(headers(), encoding="utf-8")
     print(f"versions {', '.join(versions)}; landing {landing}")
     return 0
 

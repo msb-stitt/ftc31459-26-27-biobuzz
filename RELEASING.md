@@ -164,12 +164,16 @@ cd ../corbels-lfs-lessons && git lfs install --local && git checkout <the [media
   the run would publish or why it would stop. `python3 tools/test_release.py` tries each rule.
 
 - [`release.yml`](.github/workflows/release.yml) publishes each version on coding.stitt.cc at
-  `/ftc-lessons-java/ver/<version>/`, through the branch `site`, which holds every version's pages
-  without their media. Each run commits its version there with `cloudflare/assemble.py`, which
-  uploads to the R2 bucket `coding-stitt-cc-media` each figure and video it does not hold and
-  writes the media index, `ftc-lessons-java/media/media-index.jsonc`; then it checks the index
-  with `cloudflare/media_index.py`, deploys the branch to the Pages project `coding-stitt-cc`, and
-  pushes it. `/ftc-lessons-java/`, and the `guide/`, `mentor/` and `review/` beside `ver/`, lead
+  `/ftc-lessons-java/ver/<version>/`, through the branch `site` of
+  [coding-stitt-cc](https://github.com/msb-stitt/coding-stitt-cc), which holds every version's
+  pages without their media, beside the other books'. Each run commits its version there with
+  `cloudflare/assemble.py`, which uploads to the R2 bucket `coding-stitt-cc-media` each figure and
+  video it does not hold and writes the media index, `ftc-lessons-java/media/media-index.jsonc`;
+  then it checks the index with `cloudflare/media_index.py` and pushes the branch, which
+  coding-stitt-cc deploys to the Pages project `coding-stitt-cc`. The welcome page, the 404 page
+  and the Function are coding-stitt-cc's. This repository's own branch `site` holds the site up to
+  the move, and is no longer published. `/ftc-lessons-java/`, and the `guide/`, `mentor/` and
+  `review/` beside `ver/`, lead
   to the newest release, or the newest pre-release while there is none, or `dev` while there is
   neither; `versions.html` lists every version. A page written `` {video}`l020` `` links the
   video in its `media/`. The GitHub Release carries the web pages with their media as

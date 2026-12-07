@@ -6,7 +6,7 @@ little to their left and above, and the head turned almost to the camera.
 
     book/.venv/bin/python cloudflare/not_found.py
 
-It writes not-found.png beside it, which assemble.py copies into the site.
+It writes not-found.png beside it, which is copied by hand to coding-stitt-cc's site-root/.
 """
 
 import math

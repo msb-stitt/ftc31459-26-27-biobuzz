@@ -17,10 +17,12 @@
 # its media commit is tagged in corbels-lfs-lessons with the same name, with the
 # deploy key in the secret CORBELS_LFS_DEPLOY_KEY.
 #
-# The branch site holds every version's pages, without media; each publish
-# commits its version there with cloudflare/assemble.py, which uploads to R2
-# each figure and video R2 does not hold, and deploys the branch to the Pages
-# project coding-stitt-cc, with the token in the secret CLOUDFLARE_API_TOKEN.
+# msb-stitt/coding-stitt-cc's branch site holds every version's pages, without
+# media; each publish commits its version under ftc-lessons-java/ there with
+# cloudflare/assemble.py, which uploads to R2 each figure and video R2 does not
+# hold, with the token in the secret CLOUDFLARE_API_TOKEN, and pushes it with
+# the deploy key in the secret CODING_STITT_CC_DEPLOY_KEY. coding-stitt-cc
+# deploys site to the Pages project coding-stitt-cc on each push.
 # The figures and videos come from corbels-lfs-lessons at the commit
 # book/keep.toml's [media] pins. Every LFS download counts against the owner's
 # monthly LFS bandwidth, so only figures/ is pulled, cached by media commit, and
@@ -144,29 +146,34 @@ jobs:
           cache: npm
           cache-dependency-path: cloudflare/package-lock.json
 
-      - name: The version on the branch site, its media in R2, and the site deployed
+      - name: The version on coding-stitt-cc's branch site, and its media in R2
         if: steps.what.outputs.kind != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          KEY: ${{ secrets.CODING_STITT_CC_DEPLOY_KEY }}
           VERSION: ${{ steps.what.outputs.version }}
         run: |
           (cd cloudflare && npm ci --no-audit --no-fund)
-          if git rev-parse --verify --quiet refs/heads/site >/dev/null; then
-            git worktree add cloudflare/site site
-          else
-            git worktree add --orphan -b site cloudflare/site
-          fi
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/coding-stitt-cc && chmod 600 ~/.ssh/coding-stitt-cc
+          ssh-keyscan github.com 2>/dev/null >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND='ssh -i ~/.ssh/coding-stitt-cc -o IdentitiesOnly=yes'
+          git clone -q --branch site --single-branch \
+            git@github.com:msb-stitt/coding-stitt-cc.git cloudflare/site
           python3 cloudflare/assemble.py --site cloudflare/site --built book/build/publish \
             --version "$VERSION" --commit "$GITHUB_SHA"
           python3 cloudflare/media_index.py --site cloudflare/site
-          # Committed first and pushed last, so a failed deploy pushes nothing. A run
-          # again of the same commit changes nothing, and commits nothing.
+          # A run again of the same commit changes nothing, and commits nothing. This
+          # book writes only ftc-lessons-java/, so a push that loses a race to another
+          # book's is rebased onto it and tried again.
           git -C cloudflare/site add -A
           git -C cloudflare/site diff --cached --quiet ||
             git -C cloudflare/site -c user.name="Mike S.B. Stitt" -c user.email=msb@stitt.cc \
-              commit -q -m "$VERSION, built from $(git rev-parse --short "$GITHUB_SHA") by the release workflow."
-          (cd cloudflare && ./wrangler.sh pages deploy --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true)
-          git -C cloudflare/site push origin site
+              commit -q -m "ftc-lessons-java $VERSION, built from $(git rev-parse --short "$GITHUB_SHA") by the release workflow."
+          for try in 1 2 3; do
+            git -C cloudflare/site push -q origin site && break
+            [ "$try" = 3 ] && exit 1
+            git -C cloudflare/site pull -q --rebase origin site
+          done
 
       - name: What coding.stitt.cc holds
         if: steps.what.outputs.kind != ''

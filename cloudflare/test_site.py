@@ -64,19 +64,16 @@ def main() -> int:
 
     run(site, new, "dev", "d" * 40)
     expect("dev alone: the landing is dev",
-           f"{L}/ver/dev/guide/ 302" in (site / "_redirects").read_text())
-    page = site / "404.html"
-    expect("404.html at the site's root, its picture beside it, its links from the root",
-           page.is_file() and (site / "not-found.png").is_file()
-           and 'src="/not-found.png"' in page.read_text()
-           and f'href="/{L}/"' in page.read_text())
+           f"{L}/ver/dev/guide/ 302" in (site / L / "_redirects").read_text())
+    expect("nothing written at the site's root, which coding-stitt-cc's combine.py makes",
+           sorted(p.name for p in site.iterdir()) == [L])
     run(site, old, "v0.1.0-rc.1", "a" * 40)
     expect("a pre-release and dev: the landing is the pre-release",
            f"/{L}/guide/* /{L}/ver/v0.1.0-rc.1/guide/:splat 302"
-           in (site / "_redirects").read_text())
+           in (site / L / "_redirects").read_text())
     run(site, old, "v0.1.0", "b" * 40)
     run(site, new, "v0.2.0-rc.1", "c" * 40)
-    redirects = (site / "_redirects").read_text()
+    redirects = (site / L / "_redirects").read_text()
     expect("a release beats a newer pre-release as the landing",
            f"/{L}/ /{L}/ver/v0.1.0/guide/ 302" in redirects)
     expect("media under any version answers 301 to the one media folder",
@@ -88,7 +85,7 @@ def main() -> int:
     expect("versions.html links a tag's GitHub Release",
            "/releases/tag/v0.1.0\"" in page)
     expect("no media in the pages' folders", not list(site.glob(f"{L}/ver/*/media")))
-    routes = json.loads((site / "_routes.json").read_text())
+    routes = json.loads((site / L / "_routes.json").read_text())
     expect("_routes.json sends media to the Function, not the index",
            routes["include"] == [f"/{L}/media/*"]
            and routes["exclude"] == [f"/{L}/media/media-index.jsonc"])
@@ -111,7 +108,7 @@ def main() -> int:
            [n.split("_")[0] for n in gone] == ["fig-b", "l020"])
     expect("the checks pass after the purge", media_index.check(site, in_r2(site)) == [])
     expect("the landing moves to the pre-release left",
-           f"/{L}/ver/v0.2.0-rc.1/guide/ 302" in (site / "_redirects").read_text())
+           f"/{L}/ver/v0.2.0-rc.1/guide/ 302" in (site / L / "_redirects").read_text())
 
     planted = {
         "a listed file not in R2": lambda r: r.pop(shared),
